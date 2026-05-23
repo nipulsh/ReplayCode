@@ -1,0 +1,100 @@
+const { app, BrowserWindow, ipcMain } = require("electron");
+const serve = require("electron-serve");
+const path = require("path");
+const fs = require("fs/promises");
+
+const appServe = app.isPackaged
+  ? serve({
+      directory: path.join(__dirname, "../out"),
+    })
+  : null;
+
+let win;
+
+const createWindow = () => {
+  win = new BrowserWindow({
+    width: 1400,
+    height: 900,
+
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  if (app.isPackaged) {
+    appServe(win).then(() => {
+      win.loadURL("app://-");
+    });
+  } else {
+    win.loadURL("http://localhost:3000");
+
+    win.webContents.openDevTools();
+
+    win.webContents.on("did-fail-load", () => {
+      win.webContents.reloadIgnoringCache();
+    });
+  }
+};
+
+app.whenReady().then(() => {
+  createWindow();
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});
+
+// ==========================
+// READ DIRECTORY
+// ==========================
+
+async function readDirectory(dirPath) {
+  const entries = await fs.readdir(dirPath, {
+    withFileTypes: true,
+  });
+
+  const files = await Promise.all(
+    entries.map(async (entry) => {
+      const fullPath = path.join(dirPath, entry.name);
+
+      if (entry.isDirectory()) {
+        return {
+          id: fullPath,
+          name: entry.name,
+          path: fullPath,
+          isFolder: true,
+          children: await readDirectory(fullPath),
+        };
+      }
+
+      return {
+        id: fullPath,
+        name: entry.name,
+        path: fullPath,
+        isFolder: false,
+      };
+    }),
+  );
+
+  return files;
+}
+
+ipcMain.handle("read-directory", async (_, dirPath) => {
+  try {
+    const data = await readDirectory(dirPath);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+});
