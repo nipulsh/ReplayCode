@@ -7,7 +7,7 @@ interface WorkspaceStore {
 }
 
 export const useWorkspaceStore = create<WorkspaceStore>((set) => ({
-  currentPath: "D:\projects",
+  currentPath: "D:/projects/30 days streak/CodeReplay",
 
   setCurrentPath: (path) =>
     set({

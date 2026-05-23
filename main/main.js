@@ -80,7 +80,25 @@ async function readDirectory(dirPath) {
     }),
   );
 
-  return files;
+  return sortFileNodes(files);
+}
+
+function sortFileNodes(nodes) {
+  return [...nodes]
+    .sort((a, b) => {
+      const aIsFolder = a.isFolder || Array.isArray(a.children);
+      const bIsFolder = b.isFolder || Array.isArray(b.children);
+      if (aIsFolder !== bIsFolder) return aIsFolder ? -1 : 1;
+      return a.name.localeCompare(b.name, undefined, {
+        sensitivity: "base",
+        numeric: true,
+      });
+    })
+    .map((node) =>
+      node.children
+        ? { ...node, children: sortFileNodes(node.children) }
+        : node,
+    );
 }
 
 ipcMain.handle("read-directory", async (_, dirPath) => {

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { sortFileNodes } from "@/lib/sort-file-nodes";
 
 export interface FileNode {
   id: string;
@@ -25,12 +26,12 @@ export const useFilesStore = create<FilesStore>((set) => ({
 
   setFiles: (files) =>
     set({
-      files,
+      files: sortFileNodes(files),
     }),
 
   addFile: (file) =>
     set((state) => ({
-      files: [...state.files, file],
+      files: sortFileNodes([...state.files, file]),
     })),
 
   removeFile: (id) =>
@@ -40,6 +41,6 @@ export const useFilesStore = create<FilesStore>((set) => ({
 
   updateFiles: (files) =>
     set({
-      files,
+      files: sortFileNodes(files),
     }),
 }));

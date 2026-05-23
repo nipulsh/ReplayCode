@@ -27,7 +27,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} theme-scrollbar h-full antialiased`}
     >
       <body className="h-screen overflow-hidden bg-[#1e1e1e] text-white">
         <div className="flex h-full">

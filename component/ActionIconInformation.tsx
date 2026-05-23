@@ -8,7 +8,9 @@ const ActionIconInformation = () => {
   const { state } = useActionBarStore();
 
   return (
-    <div className={`${state === 1 || state === 2 ? "block" : "hidden"}`}>
+    <div
+      className={`h-screen  ${state === 1 || state === 2 ? "block" : "hidden"}`}
+    >
       {state === 1 && <Explorer />}
 
       {state === 2 && <SearchContainer />}
