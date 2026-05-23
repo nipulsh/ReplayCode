@@ -20,6 +20,7 @@ const ExplorerNode: ElementType<NodeRendererProps<FileNode>> = ({
 
   const showChevron = node.isInternal;
 
+
   const handleClick = () => {
     node.select();
 

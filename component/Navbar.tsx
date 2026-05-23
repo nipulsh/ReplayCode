@@ -3,11 +3,13 @@ import { TreeIcon } from "./actionBar/explorer-icons";
 import { Input } from "@/components/ui/input";
 import { useWorkspaceStore } from "../Store/workspace.store";
 import { useState } from "react";
+import { useOpenFile } from "../hooks/useOpenFile";
 
 const Navbar = () => {
   const { tabs, removeTab, activeTab, setActiveTab } = useTabsStore();
   const { currentPath, setCurrentPath } = useWorkspaceStore();
   const [value, setValue] = useState(currentPath);
+  const { openFile } = useOpenFile();
 
   const handleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -18,12 +20,18 @@ const Navbar = () => {
     }
   };
 
+  async function handleTabChange(tab: any) {
+    setActiveTab(tab);
+
+    await openFile(tab);
+  }
+
   return (
     <div className="flex justify-between bg-[#1e1e1e]">
       <div className="flex h-9 items-center overflow-x-auto bg-[#181818]">
         {tabs.map((tab) => (
           <div
-            onClick={() => setActiveTab(tab)}
+            onClick={() => handleTabChange(tab)}
             key={tab.path}
             className={`group cursor-pointer flex h-full min-w-35 max-w-55 items-center gap-2 border-r border-[#2d2d2d] bg-[#1e1e1e] px-3 text-[13px] text-[#cccccc] hover:bg-[#252526] ${tab.path === activeTab?.path ? "bg-[#252526]" : ""}`}
           >

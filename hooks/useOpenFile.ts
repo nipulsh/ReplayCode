@@ -1,5 +1,3 @@
-// hooks/useOpenFile.ts
-
 import { useTabsStore } from "@/Store/tabs.store";
 import { useFileContentStore } from "@/Store/useFileContentStore";
 
