@@ -1,8 +1,8 @@
 "use client";
 
-import MonacoEditor from "@/component/MonacoEditor";
-import Navbar from "@/component/Navbar";
-import Terminal from "@/component/Terminal";
+import MonacoEditor from "@/components/MonacoEditor";
+import Navbar from "@/components/Navbar";
+import Terminal from "@/components/Terminal";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 

@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.send(channel, args);
   },
 
-  // NEW
   readDirectory: (dirPath) => ipcRenderer.invoke("read-directory", dirPath),
+
+  searchInWorkspace: (rootPath, options) =>
+    ipcRenderer.invoke("search-in-workspace", rootPath, options),
 });

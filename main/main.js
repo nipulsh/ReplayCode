@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain } = require("electron");
 const serve = require("electron-serve");
 const path = require("path");
 const fs = require("fs/promises");
+const { searchInWorkspace } = require("../lib/search-workspace.js");
 
 const appServe = app.isPackaged
   ? serve({
@@ -38,7 +39,43 @@ const createWindow = () => {
   }
 };
 
+let ipcHandlersRegistered = false;
+
+function registerIpcHandlers() {
+  if (ipcHandlersRegistered) return;
+
+  ipcHandlersRegistered = true;
+
+  ipcMain.handle("read-directory", async (_, dirPath) => {
+    try {
+      const data = await readDirectory(dirPath);
+
+      return {
+        success: true,
+        data,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+  });
+
+  ipcMain.handle("search-in-workspace", async (_, rootPath, options) => {
+    try {
+      return await searchInWorkspace(rootPath, options);
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+  });
+}
+
 app.whenReady().then(() => {
+  registerIpcHandlers();
   createWindow();
 });
 
@@ -100,19 +137,3 @@ function sortFileNodes(nodes) {
         : node,
     );
 }
-
-ipcMain.handle("read-directory", async (_, dirPath) => {
-  try {
-    const data = await readDirectory(dirPath);
-
-    return {
-      success: true,
-      data,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error.message,
-    };
-  }
-});

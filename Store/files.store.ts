@@ -11,14 +11,12 @@ export interface FileNode {
 
 interface FilesStore {
   files: FileNode[];
-
   setFiles: (files: FileNode[]) => void;
-
   addFile: (file: FileNode) => void;
-
   removeFile: (id: string) => void;
-
   updateFiles: (files: FileNode[]) => void;
+  changed: boolean;
+  setChanged: (changed: boolean) => void;
 }
 
 export const useFilesStore = create<FilesStore>((set) => ({
@@ -43,4 +41,8 @@ export const useFilesStore = create<FilesStore>((set) => ({
     set({
       files: sortFileNodes(files),
     }),
+
+  changed: false,
+
+  setChanged: (changed) => set({ changed }),
 }));
