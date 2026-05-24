@@ -1,60 +1,100 @@
 "use client";
 
 import Editor, { type OnMount } from "@monaco-editor/react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
+
 import { useFileContentStore } from "@/Store/useFileContentStore";
 import type { editor } from "monaco-editor";
 import { useFilesStore } from "@/Store/files.store";
+import { saveActiveFile } from "@/hooks/useSaveFile";
+import { roboto } from "@/lib/fonts";
+import { useRecorder } from "@/hooks/useRecord";
+import { useReplayStore } from "@/Store/replay.store";
 
 export default function CodeEditor() {
-  const { content, setContent, revealPosition, setRevealPosition, activeFile } =
+  const { content, setContent, revealPosition, setRevealPosition } =
     useFileContentStore();
+
   const { setChanged } = useFilesStore();
+
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
-  const handleMount: OnMount = async (editorInstance, monaco) => {
-    editorRef.current = editorInstance;
+  const { recording, addEvent } = useRecorder();
+  const setReplayEditor = useReplayStore((state) => state.setEditor);
+  const replayActive = useReplayStore((state) => state.active);
+  const applyingEvent = useReplayStore((state) => state.applyingEvent);
 
-    // Track Cursor Position
+  // FIX FOR STALE CLOSURE
+  const recordingRef = useRef(recording);
+
+  useEffect(() => {
+    recordingRef.current = recording;
+  }, [recording]);
+
+  const handleSave = useCallback(async () => {
+    await saveActiveFile(editorRef.current);
+  }, []);
+
+  const handleMount: OnMount = (editorInstance, monaco) => {
+    editorRef.current = editorInstance;
+    setReplayEditor(editorInstance);
+
+    // CURSOR MOVEMENT
     editorInstance.onDidChangeCursorPosition((e) => {
       setRevealPosition({
         line: e.position.lineNumber,
         column: e.position.column,
       });
+
+      if (recordingRef.current) {
+        addEvent({
+          type: "cursor-move",
+
+          timestamp: Date.now(),
+
+          data: {
+            line: e.position.lineNumber,
+            column: e.position.column,
+          },
+        });
+      }
     });
 
-    // Ctrl + S Save File
+    // CODE CHANGES
+    editorInstance.onDidChangeModelContent((event) => {
+      if (recordingRef.current) {
+        addEvent({
+          type: "code-change",
+
+          timestamp: Date.now(),
+
+          data: {
+            changes: event.changes,
+          },
+        });
+      }
+    });
+
+    // SAVE SHORTCUT
     editorInstance.addCommand(
       monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS,
-      async () => {
-        if (!activeFile) return;
 
-        try {
-          const res = await fetch("/api/save-file", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              path: activeFile.path,
-              content,
-            }),
-          });
-
-          const data = await res.json();
-
-          if (data.success) {
-            console.log("File Saved");
-          }
-        } catch (error) {
-          console.error("Failed to save file", error);
-        }
+      () => {
+        void handleSave();
       },
     );
   };
 
   useEffect(() => {
-    if (!revealPosition || !editorRef.current) return;
+    return () => {
+      setReplayEditor(null);
+    };
+  }, [setReplayEditor]);
+
+  useEffect(() => {
+    if (!revealPosition || !editorRef.current) {
+      return;
+    }
 
     const { line, column } = revealPosition;
 
@@ -78,18 +118,30 @@ export default function CodeEditor() {
         onMount={handleMount}
         onChange={(value) => {
           setContent(value || "");
+          if (replayActive || applyingEvent) {
+            return;
+          }
           setChanged(true);
         }}
         options={{
+          fontFamily: roboto.style.fontFamily,
+
           fontSize: 14,
+
           minimap: {
             enabled: false,
           },
+
           automaticLayout: true,
+
           scrollBeyondLastLine: false,
+
           wordWrap: "on",
+
           smoothScrolling: true,
+
           cursorBlinking: "smooth",
+
           padding: {
             top: 12,
           },

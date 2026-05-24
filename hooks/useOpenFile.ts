@@ -1,40 +1,26 @@
-import { useTabsStore } from "@/Store/tabs.store";
-import {
-  useFileContentStore,
-  type EditorPosition,
-} from "@/Store/useFileContentStore";
+import type { EditorPosition } from "@/Store/useFileContentStore";
+import { useRecorder } from "@/hooks/useRecord";
+import { openFileForReplay } from "@/lib/replay/open-file";
 
 export function useOpenFile() {
-  const addTab = useTabsStore((state) => state.addTab);
-  const setActiveTab = useTabsStore((state) => state.setActiveTab);
-  const setContent = useFileContentStore((state) => state.setContent);
-  const setRevealPosition = useFileContentStore(
-    (state) => state.setRevealPosition,
-  );
+  const { recording, addEvent } = useRecorder();
 
   const openFile = async (
     file: { fileName: string; path: string },
     position?: EditorPosition,
   ) => {
-    addTab(file);
-    setActiveTab(file);
-    setRevealPosition(position ?? null);
-
-    const res = await fetch("/api/file-content", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        path: file.path,
-      }),
-    });
-
-    const data = await res.json();
-
-    if (data.success) {
-      setContent(data.content);
+    if (recording) {
+      addEvent({
+        type: "open-file",
+        timestamp: Date.now(),
+        data: {
+          path: file.path,
+          fileName: file.fileName,
+        },
+      });
     }
+
+    await openFileForReplay(file, position);
   };
 
   return { openFile };

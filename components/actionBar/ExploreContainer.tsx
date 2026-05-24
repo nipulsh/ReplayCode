@@ -1,31 +1,41 @@
 "use client";
-
+//comment for testing
 import { useEffect, useRef, useState } from "react";
 import Explorer from "./Explorer";
+import { readDirectory } from "@/hooks/useReadDirectory";
+import { useExplorerStore } from "@/Store/explorer.store";
 import { useFilesStore } from "@/Store/files.store";
 import { useWorkspaceStore } from "@/Store/workspace.store";
 
 export default function ExploreContainer() {
   const setFiles = useFilesStore((state) => state.setFiles);
   const currentPath = useWorkspaceStore((state) => state.currentPath);
+  const refreshNonce = useExplorerStore((state) => state.refreshNonce);
+  const setSelectedDirectory = useExplorerStore(
+    (state) => state.setSelectedDirectory,
+  );
 
   const [width, setWidth] = useState(260);
 
   const isResizing = useRef(false);
 
   useEffect(() => {
-    if (!window.electronAPI || !currentPath) return;
+    if (!currentPath) return;
 
     async function loadFiles() {
-      const result = await window.electronAPI!.readDirectory(currentPath);
+      const result = await readDirectory(currentPath);
 
       if (result.success) {
         setFiles(result.data);
       }
     }
 
-    loadFiles();
-  }, [setFiles, currentPath]);
+    void loadFiles();
+  }, [setFiles, currentPath, refreshNonce]);
+
+  useEffect(() => {
+    setSelectedDirectory(currentPath);
+  }, [currentPath, setSelectedDirectory]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {

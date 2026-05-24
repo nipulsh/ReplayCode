@@ -30,5 +30,4 @@ wss.on("connection", (ws) => {
     ptyProcess.kill();
   });
 });
-
 console.log("Terminal server running on ws://localhost:8080");

@@ -1,6 +1,7 @@
 "use client";
 
-import { School, Search, StickyNote } from "lucide-react";
+import { History, School, Search, StickyNote } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import React from "react";
 import useActionBarStore from "../../Store/actionbar";
 
@@ -11,15 +12,30 @@ interface IconItem {
 
 const ActionBar = () => {
   const { state, setState } = useActionBarStore();
+  const router = useRouter();
+  const pathname = usePathname();
   const icons: IconItem[] = [
     { id: 1, icon: <StickyNote /> },
     { id: 2, icon: <Search /> },
     { id: 3, icon: <School /> },
+    { id: 4, icon: <History /> },
   ];
 
   function handleButtonSwitch(key: number) {
     return () => {
+      if (key === state) {
+        setState(0);
+        return;
+      }
+
       setState(key);
+      if (key === 3) {
+        router.push("/class");
+        return;
+      }
+      if (pathname.startsWith("/class")) {
+        router.push("/");
+      }
     };
   }
 

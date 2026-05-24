@@ -1,8 +1,17 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const serve = require("electron-serve");
 const path = require("path");
-const fs = require("fs/promises");
 const { searchInWorkspace } = require("../lib/search-workspace.js");
+const { createFile, createFolder } = require("../lib/create-entry.js");
+const { readDirectory } = require("../lib/read-directory.js");
+const { deleteEntry, renameEntry } = require("../lib/fs-operations.js");
+const {
+  listSessions,
+  getSession,
+  saveSession,
+  appendSessionEvent,
+  clearSessionData,
+} = require("../lib/session-storage.js");
 
 const appServe = app.isPackaged
   ? serve({
@@ -72,6 +81,82 @@ function registerIpcHandlers() {
       };
     }
   });
+
+  ipcMain.handle("create-file", async (_, parentPath, name) =>
+    createFile(parentPath, name),
+  );
+
+  ipcMain.handle("create-folder", async (_, parentPath, name) =>
+    createFolder(parentPath, name),
+  );
+
+  ipcMain.handle("delete-entry", async (_, targetPath, isFolder) =>
+    deleteEntry(targetPath, isFolder),
+  );
+
+  ipcMain.handle("rename-entry", async (_, targetPath, newName) =>
+    renameEntry(targetPath, newName),
+  );
+
+  ipcMain.handle("reveal-in-explorer", async (_, targetPath) => {
+    try {
+      shell.showItemInFolder(path.resolve(targetPath));
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+  });
+
+  ipcMain.handle("sessions-list", async () => {
+    try {
+      const sessions = await listSessions();
+      return { success: true, sessions };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle("sessions-get", async (_, sessionId) => {
+    try {
+      const session = await getSession(sessionId);
+      if (!session) {
+        return { success: false, error: "Session not found" };
+      }
+      return { success: true, session };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle("sessions-save", async (_, session) => {
+    try {
+      const saved = await saveSession(session);
+      return { success: true, session: saved };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle("sessions-append-event", async (_, sessionId, event) => {
+    try {
+      const session = await appendSessionEvent(sessionId, event);
+      return { success: true, session };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle("sessions-clear", async (_, sessionId) => {
+    try {
+      await clearSessionData(sessionId);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
 }
 
 app.whenReady().then(() => {
@@ -85,55 +170,3 @@ app.on("window-all-closed", () => {
   }
 });
 
-// ==========================
-// READ DIRECTORY
-// ==========================
-
-async function readDirectory(dirPath) {
-  const entries = await fs.readdir(dirPath, {
-    withFileTypes: true,
-  });
-
-  const files = await Promise.all(
-    entries.map(async (entry) => {
-      const fullPath = path.join(dirPath, entry.name);
-
-      if (entry.isDirectory()) {
-        return {
-          id: fullPath,
-          name: entry.name,
-          path: fullPath,
-          isFolder: true,
-          children: await readDirectory(fullPath),
-        };
-      }
-
-      return {
-        id: fullPath,
-        name: entry.name,
-        path: fullPath,
-        isFolder: false,
-      };
-    }),
-  );
-
-  return sortFileNodes(files);
-}
-
-function sortFileNodes(nodes) {
-  return [...nodes]
-    .sort((a, b) => {
-      const aIsFolder = a.isFolder || Array.isArray(a.children);
-      const bIsFolder = b.isFolder || Array.isArray(b.children);
-      if (aIsFolder !== bIsFolder) return aIsFolder ? -1 : 1;
-      return a.name.localeCompare(b.name, undefined, {
-        sensitivity: "base",
-        numeric: true,
-      });
-    })
-    .map((node) =>
-      node.children
-        ? { ...node, children: sortFileNodes(node.children) }
-        : node,
-    );
-}

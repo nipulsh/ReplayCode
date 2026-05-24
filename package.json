@@ -7,7 +7,7 @@
   "description": "Electron + NextJS example project",
   "scripts": {
     "dev": "concurrently -n \"NEXT,ELECTRON\" -c \"yellow,blue\" --kill-others \"next dev\" \"npm run dev:electron\"",
-    "dev:electron": "nodemon --watch main --watch lib/search-workspace.js --ext js --exec \"electron .\"",
+    "dev:electron": "nodemon --watch main --watch lib/search-workspace.js --watch lib/create-entry.js --watch lib/read-directory.js --watch lib/fs-operations.js --watch lib/session-storage.js --ext js --exec \"electron .\"",
     "build": "next build && electron-builder",
     "start": "next start",
     "lint": "eslint"
@@ -20,6 +20,7 @@
     "electron-serve": "^3.0.1",
     "lucide-react": "^1.16.0",
     "monaco-editor": "^0.55.1",
+    "mongodb": "^7.2.0",
     "next": "16.2.6",
     "node-pty": "^1.1.0",
     "radix-ui": "^1.4.3",

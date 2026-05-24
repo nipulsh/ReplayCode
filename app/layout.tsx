@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ActionBar from "@/components/actionBar/ActionBar";
 import ActionIconInformation from "@/components/ActionIconInformation";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+import { roboto } from "@/lib/fonts";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -27,13 +23,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} theme-scrollbar h-full antialiased`}
+      className={`${roboto.variable} ${geistMono.variable} theme-scrollbar h-full antialiased`}
     >
       <body className="h-screen overflow-hidden bg-[#1e1e1e] text-white">
-        <div className="flex h-full">
+        <div className="flex h-full min-w-0">
           <ActionBar />
           <ActionIconInformation />
-          <main className="flex-1 flex flex-col overflow-hidden">
+          <main className="min-w-0 flex-1 flex flex-col overflow-hidden">
             {children}
           </main>
         </div>

@@ -3,9 +3,15 @@ import { TreeIcon } from "./actionBar/explorer-icons";
 import { Input } from "@/components/ui/input";
 import { useWorkspaceStore } from "../Store/workspace.store";
 import { useState } from "react";
+
 import { useOpenFile } from "../hooks/useOpenFile";
 import { useFileContentStore } from "../Store/useFileContentStore";
 import { useFilesStore } from "../Store/files.store";
+import { Pause, Play, Square, Terminal } from "lucide-react";
+import { useRecorder } from "../hooks/useRecord";
+import { useTerminalStore } from "@/Store/terminal.store";
+import { useReplayStore } from "@/Store/replay.store";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const Navbar = () => {
   const { tabs, removeTab, activeTab, setActiveTab } = useTabsStore();
@@ -14,6 +20,37 @@ const Navbar = () => {
   const [value, setValue] = useState(currentPath);
   const { openFile } = useOpenFile();
   const { changed } = useFilesStore();
+  const { recording, startRecording, stopRecording } = useRecorder();
+  const { open: terminalOpen, openTerminal } = useTerminalStore();
+  const {
+    active: replayActive,
+    playing: replayPlaying,
+    play: playReplay,
+    pause: pauseReplay,
+    stopReplay,
+    session: replaySession,
+    loading: replayLoading,
+    eventIndex,
+    getSortedEvents,
+  } = useReplayStore();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeClassId =
+    searchParams.get("classId") ?? searchParams.get("id") ?? undefined;
+
+  const replayEvents = replayActive ? getSortedEvents() : [];
+  const replayProgress =
+    replayEvents.length > 0
+      ? Math.min(100, Math.round((eventIndex / replayEvents.length) * 100))
+      : 0;
+
+  const exitReplay = () => {
+    stopReplay();
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("sessionId");
+    const query = params.toString();
+    router.replace(query ? `/?${query}` : "/");
+  };
 
   const handleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -28,6 +65,7 @@ const Navbar = () => {
     setActiveTab(tab);
     setActiveFile(tab);
     await openFile(tab);
+    
   }
 
   return (
@@ -74,7 +112,64 @@ const Navbar = () => {
           );
         })}
       </div>
-      <div className=" bg-[#1e1e1e] text-white border border-[#2d2d2d]">
+      <div className=" bg-[#1e1e1e] flex items-center gap-2 text-white border border-[#2d2d2d] px-2">
+        {replayActive ? (
+          <>
+            <span className="max-w-[180px] truncate text-xs text-[#58a6ff]">
+              {replayLoading
+                ? "Loading session…"
+                : `Replay ${replayProgress}%`}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (replayPlaying) {
+                  pauseReplay();
+                } else {
+                  playReplay();
+                }
+              }}
+              disabled={replayLoading || !replaySession}
+              className="flex size-7 cursor-pointer items-center justify-center rounded-sm text-[#cccccc] transition-colors hover:bg-[#3c3c3c] hover:text-white disabled:cursor-default disabled:opacity-40"
+              aria-label={replayPlaying ? "Pause replay" : "Play replay"}
+              title={replayPlaying ? "Pause replay" : "Play replay"}
+            >
+              {replayPlaying ? <Pause size={16} /> : <Play size={16} />}
+            </button>
+            <button
+              type="button"
+              onClick={exitReplay}
+              className="flex size-7 cursor-pointer items-center justify-center rounded-sm text-[#cccccc] transition-colors hover:bg-[#3c3c3c] hover:text-white"
+              aria-label="Stop replay"
+              title="Stop replay"
+            >
+              <Square size={14} fill="currentColor" />
+            </button>
+          </>
+        ) : (
+          <div
+            onClick={() => {
+              if (recording) {
+                void stopRecording();
+              } else {
+                void startRecording(activeClassId);
+              }
+            }}
+            className="cursor-pointer"
+          >
+            {recording ? <Pause /> : <Play />}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={openTerminal}
+          disabled={terminalOpen}
+          className="flex size-7 cursor-pointer items-center justify-center rounded-sm text-[#cccccc] transition-colors hover:bg-[#3c3c3c] hover:text-white disabled:cursor-default disabled:opacity-40"
+          aria-label="Open terminal"
+          title="Open terminal"
+        >
+          <Terminal size={16} />
+        </button>
         <Input
           placeholder="enter the directory"
           value={value}
